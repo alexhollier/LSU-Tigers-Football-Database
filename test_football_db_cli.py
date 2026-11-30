@@ -3,6 +3,7 @@ import tempfile
 import unittest
 
 from football_db_cli import FootballDatabaseCLI
+from football_db_app import FootballDatabaseApp
 
 
 SCHEMA = """
@@ -163,6 +164,34 @@ class FootballDatabaseCLITests(unittest.TestCase):
         text = "\n".join(self.output)
         self.assertIn("duplicate primary/unique key", text)
         self.assertIn("no Players record", text)
+
+    def test_popup_app_insert_and_update_record(self):
+        app = FootballDatabaseApp.__new__(FootballDatabaseApp)
+        app.connection = sqlite3.connect(self.temp.name)
+        try:
+            app._save_record(
+                "Coaches",
+                {
+                    "Department": "Football",
+                    "Name": "Test Coach",
+                    "Employee_ID": 9001,
+                    "Years of Employment": 5,
+                    "Salary": 100000,
+                    "Position": "Quarterbacks",
+                },
+                None,
+            )
+            app._save_record(
+                "Coaches",
+                {"Salary": 200000},
+                {"Employee_ID": 9001},
+            )
+            row = app.connection.execute(
+                'SELECT "Salary" FROM "Coaches" WHERE "Employee_ID" = 9001'
+            ).fetchone()
+            self.assertEqual(row, (200000,))
+        finally:
+            app.connection.close()
 
 
 if __name__ == "__main__":

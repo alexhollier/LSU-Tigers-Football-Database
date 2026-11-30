@@ -1,6 +1,6 @@
 # LSU Tigers Football Database Interfaces
 
-This project provides five command-line interfaces for the LSU Tigers Football SQLite database:
+This project provides a desktop popup app and an optional command-line interface for the LSU Tigers Football SQLite database:
 
 1. **Program Administrator** - manages `Admin`
 2. **Coaching Staff** - manages `Coaches`
@@ -8,15 +8,24 @@ This project provides five command-line interfaces for the LSU Tigers Football S
 4. **Athletic Department Staff** - manages `Staff`
 5. **Student Support Staff** - manages `Student Managers` and `Student Workers`
 
-Together, the interfaces support listing, inserting, updating, and deleting records.
+The app supports listing, inserting, updating, and deleting records in each interface.
 
 ## Run
+
+Launch the desktop app:
 
 ```powershell
 python football_db_cli.py
 ```
 
-Run it from the repository directory. The application opens `LSU Tigers Football.db` beside this file.
+Run it from the repository directory. The app opens `LSU Tigers Football.db` beside the script.
+Keep `assets\lsu_football.png` beside the script so the LSU logo can load.
+
+To use the original terminal interface instead:
+
+```powershell
+python football_db_cli.py --cli
+```
 
 ## Features
 

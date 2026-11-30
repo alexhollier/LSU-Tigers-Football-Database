@@ -333,5 +333,12 @@ class FootballDatabaseCLI:
 
 
 if __name__ == "__main__":
-    with FootballDatabaseCLI() as cli:
-        cli.run()
+    import sys
+
+    if "--cli" in sys.argv[1:]:
+        with FootballDatabaseCLI() as cli:
+            cli.run()
+    else:
+        from football_db_app import main
+
+        main()
