@@ -2,7 +2,7 @@ import sqlite3
 from pathlib import Path
 
 
-DEFAULT_DATABASE = Path(__file__).with_name("LSU Tigers Football.db")
+DEFAULT_DATABASE = Path(__file__).with_name("LSU_Tigers_Football.db")
 
 
 TABLES = {

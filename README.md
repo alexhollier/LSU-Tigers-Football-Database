@@ -18,7 +18,7 @@ Launch the desktop app:
 python football_db_cli.py
 ```
 
-Run it from the repository directory. The app opens `LSU Tigers Football.db` beside the script.
+Run it from the repository directory. The app opens `LSU_Tigers_Football.db` beside the script.
 Keep `assets\lsu_football.png` beside the script so the LSU logo can load.
 
 To use the original terminal interface instead:
