@@ -2,41 +2,23 @@ import sqlite3
 import tempfile
 import unittest
 
-from football_db_cli import FootballDatabaseCLI
+from football_db_cli import DEFAULT_DATABASE, TABLES, FootballDatabaseCLI
 from football_db_app import FootballDatabaseApp
 
 
-SCHEMA = """
-CREATE TABLE "Admin" (
-    "Department" TEXT, "Name" TEXT, "Employee_ID" INTEGER UNIQUE,
-    "Years of Work" INTEGER, "Salary" INTEGER, "Job Title" TEXT,
-    PRIMARY KEY("Employee_ID")
-);
-CREATE TABLE "Coaches" (
-    "Department" TEXT, "Name" TEXT, "Employee_ID" INTEGER,
-    "Years of Employment" INTEGER, "Salary" INTEGER, "Position" TEXT,
-    PRIMARY KEY("Employee_ID")
-);
-CREATE TABLE "Players" (
-    "Phase" TEXT, "Name" TEXT, "Year" INTEGER, "Eligibility" INTEGER,
-    "Redshirt" TEXT, "Position" TEXT, "Number" INTEGER,
-    "Student_ID" INTEGER, "NIL" INTEGER, PRIMARY KEY("Student_ID")
-);
-CREATE TABLE "Staff" (
-    "Department" TEXT, "Name" TEXT, "Employee_ID" INTEGER,
-    "Years of Employment" INTEGER, "Job Title" TEXT, "Salary" INTEGER,
-    PRIMARY KEY("Employee_ID")
-);
-CREATE TABLE "Student Managers" (
-    "Department" TEXT, "Salary" INTEGER, "Name" TEXT,
-    "Student_ID" INTEGER, "Year" INTEGER, "Job Title" TEXT,
-    PRIMARY KEY("Student_ID")
-);
-CREATE TABLE "Student Workers" (
-    "Salary" INTEGER, "Name" TEXT, "Student_ID" INTEGER,
-    "Job Title" TEXT, PRIMARY KEY("Student_ID")
-);
-"""
+def real_schema():
+    """Return the CREATE statements from the real database so tests track it."""
+    connection = sqlite3.connect(DEFAULT_DATABASE)
+    try:
+        rows = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND sql IS NOT NULL"
+        ).fetchall()
+    finally:
+        connection.close()
+    return ";\n".join(row[0] for row in rows) + ";"
+
+
+SCHEMA = real_schema()
 
 
 class ScriptedInput:
@@ -95,9 +77,9 @@ class FootballDatabaseCLITests(unittest.TestCase):
         values = [
             "2",
             "2",
-            "Football", "Test Coach", "9001", "5", "100000", "Quarterbacks",
+            "Football", "Quarterbacks", "100000", "Test Coach", "9001", "5", "",
             "1",
-            "3", "9001", "5", "200000",
+            "3", "9001", "3", "200000",
             "1",
             "4", "9001",
             "1",
@@ -115,12 +97,12 @@ class FootballDatabaseCLITests(unittest.TestCase):
         values = [
             "5",
             "1",
-            "2", "Football", "15000", "Manager One", "9101", "3", "Equipment",
-            "3", "9101", "2", "18000",
+            "2", "Equipment", "13.5", "Manager One", "9101", "3", "New", "",
+            "3", "9101", "2", "14",
             "4", "9101",
             "5",
-            "6", "17000", "Worker One", "9201", "Concessions",
-            "7", "9201", "1", "19000",
+            "6", "12", "Worker One", "Returning", "9201", "",
+            "7", "9201", "1", "12.5",
             "8", "9201",
             "9",
             "6",
@@ -128,9 +110,9 @@ class FootballDatabaseCLITests(unittest.TestCase):
         self.run_cli(values)
         text = "\n".join(self.output)
         self.assertIn("record inserted into Student Managers", text)
-        self.assertIn("Salary updated for Student_ID 9101", text)
+        self.assertIn("Hourly Salary updated for Student_ID 9101", text)
         self.assertIn("record inserted into Student Workers", text)
-        self.assertIn("Salary updated for Student_ID 9201", text)
+        self.assertIn("Hourly Salary updated for Student_ID 9201", text)
 
     def test_bad_menu_choice_text_and_integer_input(self):
         values = [
@@ -139,8 +121,8 @@ class FootballDatabaseCLITests(unittest.TestCase):
             "bad",
             "2",
             "2",
-            "Football", "", "Bad ID", "not-a-number", "8001",
-            "5", "100000", "Coordinator",
+            "Football", "", "Coordinator", "Bad salary", "100000", "Bad Coach",
+            "not-a-number", "8001", "5", "",
             "5",
             "6",
         ]
@@ -153,9 +135,9 @@ class FootballDatabaseCLITests(unittest.TestCase):
         values = [
             "3",
             "2",
-            "Active", "First Player", "2026", "4", "No", "QB", "7", "9301", "1000",
+            "Midfield", "Offense", "First Player", "Freshman", "4", "No", "QB", "7", "9301", "1000",
             "2",
-            "Active", "Duplicate Player", "2026", "4", "No", "QB", "8", "9301", "1000",
+            "Offense", "Duplicate Player", "Freshman", "4", "No", "QB", "8", "9301", "1000",
             "4", "9999",
             "5",
             "6",
@@ -164,6 +146,22 @@ class FootballDatabaseCLITests(unittest.TestCase):
         text = "\n".join(self.output)
         self.assertIn("duplicate primary/unique key", text)
         self.assertIn("no Players record", text)
+        self.assertIn("Phase must be one of", text)
+
+    def test_tables_match_database_columns(self):
+        connection = sqlite3.connect(self.temp.name)
+        try:
+            for table, spec in TABLES.items():
+                actual = [
+                    row[1]
+                    for row in connection.execute(
+                        f'PRAGMA table_info("{table}")'
+                    )
+                ]
+                expected = [name for name, _kind in spec["columns"]]
+                self.assertEqual(actual, expected, table)
+        finally:
+            connection.close()
 
     def test_popup_app_insert_and_update_record(self):
         app = FootballDatabaseApp.__new__(FootballDatabaseApp)
@@ -174,6 +172,7 @@ class FootballDatabaseCLITests(unittest.TestCase):
                 {
                     "Department": "Football",
                     "Name": "Test Coach",
+                    "Paid_By_Admin_ID": None,
                     "Employee_ID": 9001,
                     "Years of Employment": 5,
                     "Salary": 100000,
