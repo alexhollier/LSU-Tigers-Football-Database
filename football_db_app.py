@@ -3,7 +3,13 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from football_db_cli import DEFAULT_DATABASE, TABLES, quote_identifier
+from football_db_cli import (
+    CHOICES,
+    DEFAULT_DATABASE,
+    TABLES,
+    parse_field,
+    quote_identifier,
+)
 
 
 LSU_PURPLE = "#461D7C"
@@ -230,7 +236,9 @@ class FootballDatabaseApp:
             self.tree.heading(column, text=column)
             self.tree.column(column, width=130, minwidth=90, stretch=True)
         for row in rows:
-            self.tree.insert("", "end", values=row)
+            self.tree.insert(
+                "", "end", values=["" if value is None else value for value in row]
+            )
         count = len(rows)
         self.count_label.configure(
             text=f"{count} record{'s' if count != 1 else ''}"
@@ -253,8 +261,13 @@ class FootballDatabaseApp:
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 14)
         )
         entries = {}
-        for index, (name, _kind) in enumerate(fields, start=1):
-            ttk.Label(body, text=name).grid(
+        for index, (name, kind) in enumerate(fields, start=1):
+            label = name
+            if kind in CHOICES:
+                label = f"{name} ({'/'.join(CHOICES[kind])})"
+            elif kind == "optional_id":
+                label = f"{name} (optional)"
+            ttk.Label(body, text=label).grid(
                 row=index, column=0, sticky="w", padx=(0, 18), pady=5
             )
             entry = ttk.Entry(body, width=38)
@@ -271,18 +284,7 @@ class FootballDatabaseApp:
                 for name, kind in fields:
                     if values is not None and name == key:
                         continue
-                    value = entries[name].get().strip()
-                    if not value:
-                        raise ValueError(f"{name} cannot be blank.")
-                    if kind in ("integer", "employee_id", "student_id"):
-                        try:
-                            value = int(value)
-                        except ValueError:
-                            raise ValueError(f"{name} must be a whole number.") from None
-                        if kind in ("employee_id", "student_id") and value < 1:
-                            raise ValueError(f"{name} must be at least 1.")
-                        if kind == "integer" and value < 0:
-                            raise ValueError(f"{name} cannot be negative.")
+                    value = parse_field(name, kind, entries[name].get())
                     parsed[name] = value
                 self._save_record(table, parsed, values)
             except ValueError as error:

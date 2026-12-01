@@ -5,35 +5,43 @@ from pathlib import Path
 DEFAULT_DATABASE = Path(__file__).with_name("LSU_Tigers_Football.db")
 
 
+CHOICES = {
+    "phase": ("Offense", "Defense", "Special Teams"),
+    "student_year": ("Returning", "New"),
+}
+
+
+# Column names and order must match LSU_Tigers_Football.db exactly.
 TABLES = {
     "Admin": {
         "key": "Employee_ID",
         "columns": [
-            ("Department", "text"),
+            ("Position", "text"),
+            ("Job Title", "text"),
             ("Name", "text"),
+            ("Salary", "integer"),
             ("Employee_ID", "employee_id"),
             ("Years of Work", "integer"),
-            ("Salary", "integer"),
-            ("Job Title", "text"),
         ],
     },
     "Coaches": {
         "key": "Employee_ID",
         "columns": [
             ("Department", "text"),
+            ("Position", "text"),
+            ("Salary", "integer"),
             ("Name", "text"),
             ("Employee_ID", "employee_id"),
             ("Years of Employment", "integer"),
-            ("Salary", "integer"),
-            ("Position", "text"),
+            ("Paid_By_Admin_ID", "optional_id"),
         ],
     },
     "Players": {
         "key": "Student_ID",
         "columns": [
-            ("Phase", "text"),
+            ("Phase", "phase"),
             ("Name", "text"),
-            ("Year", "integer"),
+            ("Year", "text"),
             ("Eligibility", "integer"),
             ("Redshirt", "text"),
             ("Position", "text"),
@@ -46,34 +54,76 @@ TABLES = {
         "key": "Employee_ID",
         "columns": [
             ("Department", "text"),
+            ("Job Title", "text"),
+            ("Salary", "integer"),
             ("Name", "text"),
             ("Employee_ID", "employee_id"),
             ("Years of Employment", "integer"),
-            ("Job Title", "text"),
-            ("Salary", "integer"),
+            ("Paid_By_Admin_ID", "optional_id"),
         ],
     },
     "Student Managers": {
         "key": "Student_ID",
         "columns": [
             ("Department", "text"),
-            ("Salary", "integer"),
+            ("Hourly Salary", "real"),
             ("Name", "text"),
             ("Student_ID", "student_id"),
-            ("Year", "integer"),
-            ("Job Title", "text"),
+            ("Year", "student_year"),
+            ("Supervisor_ID", "optional_id"),
         ],
     },
     "Student Workers": {
         "key": "Student_ID",
         "columns": [
-            ("Salary", "integer"),
+            ("Hourly Salary", "real"),
             ("Name", "text"),
+            ("Year", "student_year"),
             ("Student_ID", "student_id"),
-            ("Job Title", "text"),
+            ("Paid_By_Admin_ID", "optional_id"),
         ],
     },
 }
+
+
+def parse_field(name, kind, raw):
+    """Convert raw text input to a DB value for the given field kind.
+
+    Raises ValueError with a user-facing message when the input is invalid.
+    """
+    value = "" if raw is None else str(raw).strip()
+    if kind == "optional_id":
+        if not value:
+            return None
+        kind = "employee_id"
+    if not value:
+        raise ValueError(f"{name} cannot be blank.")
+    if kind == "text":
+        return value
+    if kind in CHOICES:
+        for option in CHOICES[kind]:
+            if value.lower() == option.lower():
+                return option
+        raise ValueError(f"{name} must be one of: {', '.join(CHOICES[kind])}.")
+    if kind in ("integer", "employee_id", "student_id"):
+        try:
+            number = int(value)
+        except ValueError:
+            raise ValueError(f"{name} must be a whole number.") from None
+        if kind == "integer" and number < 0:
+            raise ValueError(f"{name} must be a whole number at least 0.")
+        if kind != "integer" and number < 1:
+            raise ValueError(f"{name} must be a whole number at least 1.")
+        return number
+    if kind == "real":
+        try:
+            number = float(value)
+        except ValueError:
+            raise ValueError(f"{name} must be a number.") from None
+        if number < 0:
+            raise ValueError(f"{name} cannot be negative.")
+        return number
+    raise ValueError(f"Unknown field kind: {kind}")
 
 
 def quote_identifier(identifier):
@@ -100,41 +150,17 @@ class FootballDatabaseCLI:
     def prompt(self, label):
         return self.input(f"{label}: ").strip()
 
-    def prompt_required_text(self, label):
-        while True:
-            value = self.prompt(label)
-            if value:
-                return value
-            self.output("Error: text input cannot be blank.")
-
-    def prompt_integer(self, label, minimum=0, maximum=None):
-        while True:
-            value = self.prompt(label)
-            try:
-                number = int(value)
-                if number < minimum:
-                    raise ValueError
-                if maximum is not None and number > maximum:
-                    raise ValueError
-                return number
-            except ValueError:
-                if maximum is None:
-                    self.output(f"Error: enter a whole number at least {minimum}.")
-                else:
-                    self.output(
-                        f"Error: enter a whole number from {minimum} through {maximum}."
-                    )
-
     def prompt_field(self, name, kind):
-        if kind == "text":
-            return self.prompt_required_text(name)
-        if kind == "employee_id":
-            return self.prompt_integer(name, minimum=1)
-        if kind == "student_id":
-            return self.prompt_integer(name, minimum=1)
-        if kind == "integer":
-            return self.prompt_integer(name)
-        raise ValueError(f"Unknown field kind: {kind}")
+        label = name
+        if kind in CHOICES:
+            label = f"{name} ({'/'.join(CHOICES[kind])})"
+        elif kind == "optional_id":
+            label = f"{name} (blank for none)"
+        while True:
+            try:
+                return parse_field(name, kind, self.prompt(label))
+            except ValueError as error:
+                self.output(f"Error: {error}")
 
     def execute(self, sql, parameters=()):
         try:
