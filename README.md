@@ -101,8 +101,10 @@ In the desktop app, click an interface in the sidebar. Student Support Staff has
 
 ## Test the application
 
+From the project folder, run:
+
 ```sh
-python3 -m unittest -v test_football_db_cli.py
+python test_football_queries.py
 ```
 
 The tests use a temporary empty copy of the database's real schema, so the real database is not modified. One test checks that the app's column lists match the database's columns. These tests need `tkinter`.
