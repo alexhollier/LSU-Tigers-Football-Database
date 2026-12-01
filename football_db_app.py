@@ -12,12 +12,11 @@ APP_BACKGROUND = "#F8F5EC"
 
 
 INTERFACES = [
-    ("Program Administrator", "Admin"),
-    ("Coaching Staff", "Coaches"),
-    ("Player Services", "Players"),
-    ("Athletic Department Staff", "Staff"),
-    ("Student Managers", "Student Managers"),
-    ("Student Workers", "Student Workers"),
+    ("Program Administrator", ["Admin"]),
+    ("Coaching Staff", ["Coaches"]),
+    ("Player Services", ["Players"]),
+    ("Athletic Department Staff", ["Staff"]),
+    ("Student Support Staff", ["Student Managers", "Student Workers"]),
 ]
 
 
@@ -141,11 +140,11 @@ class FootballDatabaseApp:
         ).pack(
             anchor="w", pady=(0, 8)
         )
-        for label, table in INTERFACES:
+        for label, tables in INTERFACES:
             ttk.Button(
                 sidebar,
                 text=label,
-                command=lambda selected=table: self.show_table(selected),
+                command=lambda selected=tables: self.show_interface(selected),
                 style="Nav.TButton",
             ).pack(fill="x", pady=3)
 
@@ -157,9 +156,11 @@ class FootballDatabaseApp:
         self.title_label.pack(anchor="w", pady=(5, 2))
         self.count_label = ttk.Label(content, text="", style="Muted.TLabel")
         self.count_label.pack(anchor="w", pady=(0, 16))
+        self.switcher = ttk.Frame(content)
 
         actions = ttk.Frame(content)
         actions.pack(fill="x", pady=(0, 12))
+        self.actions = actions
         ttk.Button(actions, text="Add record", command=self.add_record).pack(
             side="left", padx=(0, 8)
         )
@@ -189,6 +190,20 @@ class FootballDatabaseApp:
         ttk.Label(content, textvariable=self.status, style="Muted.TLabel").pack(
             anchor="w", pady=(12, 0)
         )
+
+    def show_interface(self, tables):
+        for child in self.switcher.winfo_children():
+            child.destroy()
+        self.switcher.pack_forget()
+        if len(tables) > 1:
+            self.switcher.pack(fill="x", before=self.actions)
+            for table in tables:
+                ttk.Button(
+                    self.switcher,
+                    text=table,
+                    command=lambda selected=table: self.show_table(selected),
+                ).pack(side="left", padx=(0, 8), pady=(0, 12))
+        self.show_table(tables[0])
 
     def show_table(self, table):
         self.current_table = table
