@@ -74,16 +74,16 @@ To use the terminal interface instead:
 python3 football_db_cli.py --cli
 ```
 
-The app has these six interfaces:
+The app has five interfaces:
 
 1. **Program Administrator** - manages `Admin`
 2. **Coaching Staff** - manages `Coaches`
 3. **Player Services** - manages `Players`
 4. **Athletic Department Staff** - manages `Staff`
 5. **Student Managers** - manages `Student Managers`
-6. **Student Workers** - manages `Student Workers`
+5. **Student Support Staff** - manages `Student Managers` and `Student Workers`
 
-In the desktop app, you can click an interface in the sidebar, then you can use **Add record**, **Edit selected**, **Delete selected**, and **Refresh**.
+In the desktop app, click an interface in the sidebar. Student Support Staff has two buttons at the top for switching between Student Managers and Student Workers. Then use **Add record**, **Edit selected**, **Delete selected**, and **Refresh**.
 
 ## Features
 
